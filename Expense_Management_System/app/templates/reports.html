@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}SpendWise | Generate Report{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <h1>Generate Expense Report</h1>
+        <p>Filter your expenses by date range or category, then export as CSV or Print/PDF.</p>
+    </div>
+</section>
+
+<!-- REPORT FILTERS -->
+<section class="dashboard-panel quick-add-panel no-print">
+    <form class="quick-add-form" id="reportFilterForm" method="GET" action="{{ url_for('reports') }}">
+        <div class="quick-field">
+            <label for="reportStartDate">From Date</label>
+            <input type="date" id="reportStartDate" name="start_date" value="{{ request.args.get('start_date', '') }}">
+        </div>
+
+        <div class="quick-field">
+            <label for="reportEndDate">To Date</label>
+            <input type="date" id="reportEndDate" name="end_date" value="{{ request.args.get('end_date', '') }}">
+        </div>
+
+        <div class="quick-field">
+            <label for="reportCategory">Category</label>
+            {% set selected_cat = request.args.get('category', 'ALL') %}
+            <select id="reportCategory" name="category">
+                <option value="ALL" {% if selected_cat == 'ALL' %}selected{% endif %}>All Categories</option>
+                {% for cat in ['Food', 'Transport', 'Shopping', 'Bills', 'Entertainment', 'Health', 'Education', 'Other'] %}
+                <option value="{{ cat }}" {% if selected_cat == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="quick-field quick-submit">
+            <button type="submit" class="btn btn-primary">Apply Filter</button>
+        </div>
+
+        <div class="quick-field quick-submit">
+            <button type="button" class="btn btn-secondary" id="exportCsvBtn">Download CSV</button>
+        </div>
+
+        <div class="quick-field quick-submit">
+            <button type="button" class="btn btn-secondary" id="printReportBtn">Print / PDF</button>
+        </div>
+    </form>
+</section>
+
+<!-- REPORT SUMMARY STRIP -->
+<section class="summary-grid report-summary-grid">
+    <div class="summary-card">
+        <div class="summary-top"><span>Total Records</span></div>
+        <h2 id="reportCount">{{ report_expenses|length }}</h2>
+    </div>
+    <div class="summary-card">
+        <div class="summary-top"><span>Total Report Spending</span></div>
+        <h2 id="reportTotal">₹{{ "%.2f"|format(report_total) }}</h2>
+    </div>
+    <div class="summary-card">
+        <div class="summary-top"><span>Monthly Budget</span></div>
+        <h2>₹{{ "%.2f"|format(monthly_budget) }}</h2>
+    </div>
+    <div class="summary-card">
+        <div class="summary-top"><span>Budget Remaining</span></div>
+        <h2>₹{{ "%.2f"|format(monthly_budget - report_total) }}</h2>
+    </div>
+</section>
+
+<!-- REPORT TABLE -->
+<section class="dashboard-panel">
+    <div class="panel-heading">
+        <div>
+            <h3>Expense Report Preview</h3>
+            <p>Generated for {{ session.get("username", "User") }}</p>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="transactions-table" id="reportTable">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Description</th>
+                    <th>Category</th>
+                    <th class="text-right">Amount (₹)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for exp in report_expenses %}
+                <tr class="report-row"
+                    data-date="{{ exp.date.strftime('%Y-%m-%d') }}"
+                    data-category="{{ exp.category }}">
+                    <td>{{ exp.date.strftime("%d %b %Y") }}</td>
+                    <td>{{ exp.description or "No description" }}</td>
+                    <td><span class="category-badge">{{ exp.category }}</span></td>
+                    <td class="text-right expense-amount">{{ "%.2f"|format(exp.amount) }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" class="empty-table">No expenses match the selected report criteria.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/report.js') }}"></script>
+{% endblock %}

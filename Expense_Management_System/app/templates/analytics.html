@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}SpendWise | Analytics{% endblock %}
+
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <h1>Financial Analytics</h1>
+        <p>Monthly spending, carry-forward budget tracking, category breakdown, and trends.</p>
+    </div>
+</section>
+
+<!-- KPI SUMMARY -->
+<section class="summary-grid">
+    <div class="summary-card">
+        <div class="summary-top">
+            <span>Total Income</span>
+            <div class="summary-icon income-icon">↗</div>
+        </div>
+        <h2>₹{{ "%.2f"|format(total_income) }}</h2>
+        <p class="summary-description">Cumulative recorded earnings</p>
+    </div>
+
+    <div class="summary-card">
+        <div class="summary-top">
+            <span>This Month Expenses</span>
+            <div class="summary-icon expense-icon">↘</div>
+        </div>
+        <h2>₹{{ "%.2f"|format(current_month_expenses) }}</h2>
+        <p class="summary-description">All-time total: ₹{{ "%.2f"|format(total_expenses) }}</p>
+    </div>
+
+    <div class="summary-card">
+        <div class="summary-top">
+            <span>Prev. Month Carry-Forward</span>
+            <div class="summary-icon balance-icon">↻</div>
+        </div>
+        <h2>₹{{ "%.2f"|format(prev_month_remaining) }}</h2>
+        <p class="summary-description">Unused budget rolled into this month</p>
+    </div>
+
+    <div class="summary-card">
+        <div class="summary-top">
+            <span>Effective Budget Remaining</span>
+            <div class="summary-icon budget-icon">▤</div>
+        </div>
+        <h2>₹{{ "%.2f"|format(remaining_budget) }}</h2>
+        {% set budget_pct = ((current_month_expenses / effective_budget) * 100) if effective_budget > 0 else 0 %}
+        <div class="budget-progress">
+            <div class="budget-progress-fill {% if budget_pct > 100 %}over-budget{% endif %}"
+                 data-width="{{ [budget_pct, 100]|min }}"></div>
+        </div>
+        <p class="summary-description">
+            {{ "%.1f"|format(budget_pct) }}% of ₹{{ "%.2f"|format(effective_budget) }} used
+        </p>
+    </div>
+</section>
+
+<!-- CHARTS GRID -->
+<section class="analytics-charts-grid">
+    <div class="dashboard-panel">
+        <div class="panel-heading">
+            <div>
+                <h3>Expenses by Category</h3>
+                <p>Compare how much you spend in each category</p>
+            </div>
+            <span class="panel-tag">Bar Chart</span>
+        </div>
+        <div class="chart-canvas-wrap">
+            <canvas id="categoryBarChart"></canvas>
+        </div>
+    </div>
+
+    <div class="dashboard-panel">
+        <div class="panel-heading">
+            <div>
+                <h3>Spending Trend Over Time</h3>
+                <p>Track your expense trajectory across dates</p>
+            </div>
+            <span class="panel-tag">Line Chart</span>
+        </div>
+        <div class="chart-canvas-wrap">
+            <canvas id="spendingLineChart"></canvas>
+        </div>
+    </div>
+</section>
+
+<!-- MONTH-WISE EXPENSES BAR CHART -->
+<section class="dashboard-panel">
+    <div class="panel-heading">
+        <div>
+            <h3>Month-Wise Expenses</h3>
+            <p>Compare your total spending across each month</p>
+        </div>
+        <span class="panel-tag">Monthly Bar Chart</span>
+    </div>
+    <div class="chart-canvas-wrap">
+        <canvas id="monthlyBarChart"></canvas>
+    </div>
+</section>
+
+<!-- CATEGORY BREAKDOWN TABLE -->
+<section class="dashboard-panel">
+    <div class="panel-heading">
+        <div>
+            <h3>Category Breakdown</h3>
+            <p>Detailed totals and share of total spending</p>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="transactions-table">
+            <thead>
+                <tr>
+                    <th>Category</th>
+                    <th>Transactions</th>
+                    <th>Total Spent</th>
+                    <th>Share of Expenses</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in category_breakdown %}
+                <tr>
+                    <td><span class="category-badge">{{ item.category }}</span></td>
+                    <td>{{ item.count }}</td>
+                    <td class="expense-amount">₹{{ "%.2f"|format(item.total) }}</td>
+                    <td>{{ "%.1f"|format(item.percentage) }}%</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" class="empty-table">No expense data available yet for analytics.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<script id="analyticsData" type="application/json">
+{{ analytics_json|safe }}
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+{% endblock %}

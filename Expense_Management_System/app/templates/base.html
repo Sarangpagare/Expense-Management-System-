@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SpendWise{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    {% block head_extra %}{% endblock %}
+</head>
+<body class="dashboard-page">
+
+<div class="dashboard-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+        <a href="{{ url_for('dashboard') }}" class="brand" style="text-decoration: none;">
+            <div class="brand-icon">₹</div>
+            <span>SpendWise</span>
+        </a>
+
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('dashboard') }}"
+               class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                <span class="nav-icon">⌂</span>
+                <span>Dashboard</span>
+            </a>
+
+            <a href="{{ url_for('income_expenses') }}"
+               class="nav-link {% if request.endpoint == 'income_expenses' %}active{% endif %}">
+                <span class="nav-icon">⇄</span>
+                <span>Income &amp; Expenses</span>
+            </a>
+
+            <a href="{{ url_for('analytics') }}"
+               class="nav-link {% if request.endpoint == 'analytics' %}active{% endif %}">
+                <span class="nav-icon">◔</span>
+                <span>Analytics</span>
+            </a>
+
+            <a href="{{ url_for('reports') }}"
+               class="nav-link {% if request.endpoint == 'reports' %}active{% endif %}">
+                <span class="nav-icon">▤</span>
+                <span>Generate Report</span>
+            </a>
+
+            <a href="{{ url_for('savings_simulator') }}"
+               class="nav-link {% if request.endpoint == 'savings_simulator' %}active{% endif %}">
+                <span class="nav-icon">◎</span>
+                <span>Savings Simulator</span>
+            </a>
+
+            <a href="{{ url_for('receipt_scanner') }}"
+               class="nav-link {% if request.endpoint == 'receipt_scanner' %}active{% endif %}">
+                <span class="nav-icon">📷</span>
+                <span>Receipt Scanner</span>
+            </a>
+
+            <a href="{{ url_for('chatbot') }}"
+               class="nav-link {% if request.endpoint == 'chatbot' %}active{% endif %}">
+                <span class="nav-icon">💬</span>
+                <span>Finance Chatbot</span>
+            </a>
+
+            <a href="{{ url_for('profile') }}"
+               class="nav-link {% if request.endpoint == 'profile' %}active{% endif %}">
+                <span class="nav-icon">⚙</span>
+                <span>Manage Profile</span>
+            </a>
+        </nav>
+
+        <!-- BOTTOM-LEFT PROFILE BAR WITH POPUP -->
+        <div class="sidebar-bottom">
+            <div class="profile-popup" id="profilePopup" role="menu" aria-hidden="true">
+                <div class="profile-popup-header">
+                    <strong>{{ session.get("username", "User") }}</strong>
+                    <span>{{ session.get("email", "Signed in") }}</span>
+                </div>
+                <a href="{{ url_for('profile') }}" class="popup-item" role="menuitem">
+                    <span>⚙</span> Manage Profile
+                </a>
+                <a href="{{ url_for('reports') }}" class="popup-item" role="menuitem">
+                    <span>▤</span> Expense Reports
+                </a>
+                <div class="popup-divider"></div>
+                <a href="{{ url_for('logout') }}" class="popup-item popup-logout" role="menuitem">
+                    <span>⏻</span> Logout
+                </a>
+            </div>
+
+            <button type="button" class="profile-trigger" id="profileTrigger" aria-expanded="false">
+                <div class="user-avatar user-avatar-sm">
+                    {{ session.get("username", "U")[0]|upper }}
+                </div>
+                <div class="profile-trigger-info">
+                    <span class="profile-name">{{ session.get("username", "User") }}</span>
+                    <span class="profile-role">Account &amp; Settings</span>
+                </div>
+                <span class="profile-chevron">⋮</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="dashboard-main">
+
+        <!-- TOP BAR -->
+        <header class="topbar">
+            <div class="welcome-section">
+                <p class="topbar-greeting">Welcome back,</p>
+                <h2 class="topbar-username">{{ session.get("username", "User") }} <span class="wave">👋</span></h2>
+            </div>
+
+            <div class="topbar-right">
+                <div class="topbar-search">
+                    <span class="search-icon">🔍</span>
+                    <input type="text"
+                           id="globalSearchInput"
+                           placeholder="Search expenses by description or category..."
+                           aria-label="Search expenses">
+                </div>
+
+                <button type="button" class="btn btn-primary" id="openQuickExpenseBtn">
+                    + Add Expense
+                </button>
+
+                <div class="user-avatar" title="{{ session.get('username', 'User') }}">
+                    {{ session.get("username", "U")[0]|upper }}
+                </div>
+            </div>
+        </header>
+
+        <!-- FLASH MESSAGES -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-stack">
+                    {% for category, message in messages %}
+                        <div class="flash-alert flash-{{ category }}">
+                            <span>{{ message }}</span>
+                            <button type="button" class="flash-close" onclick="this.parentElement.remove()">×</button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+
+        <footer class="dashboard-footer">
+            SpendWise · Manage your money smarter.
+        </footer>
+
+    </main>
+</div>
+
+<!-- QUICK ADD EXPENSE MODAL (Accessible from Topbar) -->
+<div class="modal-backdrop" id="quickExpenseModal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="quickExpenseTitle">
+        <div class="modal-header">
+            <h3 id="quickExpenseTitle">Add New Expense</h3>
+            <button type="button" class="modal-close" id="closeQuickExpenseBtn">×</button>
+        </div>
+        <form action="{{ url_for('add_expense') }}" method="POST" class="modal-form">
+            <div class="form-group">
+                <label for="modalDesc">Description</label>
+                <input type="text" id="modalDesc" name="description" placeholder="e.g., Grocery shopping" required>
+            </div>
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="modalAmount">Amount (₹)</label>
+                    <input type="number" id="modalAmount" name="amount" step="0.01" min="0.01" placeholder="0.00" required>
+                </div>
+                <div class="form-group">
+                    <label for="modalCategory">Category</label>
+                    <select id="modalCategory" name="category" required>
+                        <option value="Food">Food</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Shopping">Shopping</option>
+                        <option value="Bills">Bills &amp; Utilities</option>
+                        <option value="Entertainment">Entertainment</option>
+                        <option value="Health">Health</option>
+                        <option value="Education">Education</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="modalDate">Date</label>
+                <input type="date" id="modalDate" name="date" class="js-default-today" required>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" id="cancelQuickExpenseBtn">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Expense</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/base.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

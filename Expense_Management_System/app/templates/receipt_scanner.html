@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}SpendWise | Receipt Scanner{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <h1>Receipt Photo Scanner</h1>
+        <p>Upload a bill or receipt photo—Python OCR extracts the merchant, amount, date, and category for you to review and save.</p>
+    </div>
+</section>
+
+<div class="profile-grid">
+    <!-- UPLOAD RECEIPT -->
+    <section class="dashboard-panel">
+        <div class="panel-heading compact-heading">
+            <div>
+                <h3>1. Upload Receipt Image</h3>
+                <p>Supports JPG, PNG, and WEBP photos</p>
+            </div>
+        </div>
+
+        <form action="{{ url_for('receipt_scanner') }}" method="POST" enctype="multipart/form-data" class="profile-form">
+            <div class="form-group">
+                <label for="receiptFile">Choose Receipt Photo</label>
+                <input type="file" id="receiptFile" name="receipt_image" accept="image/*" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Scan Receipt with Python OCR</button>
+        </form>
+
+        {% if extracted and extracted.raw_text %}
+        <div style="margin-top: 18px;">
+            <label style="font-size: 12px; font-weight: 600; color: #475569;">Extracted Text Preview</label>
+            <pre style="margin-top: 6px; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; font-size: 12px; white-space: pre-wrap; max-height: 220px; overflow-y: auto;">{{ extracted.raw_text }}</pre>
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- REVIEW & SAVE EXPENSE -->
+    <section class="dashboard-panel">
+        <div class="panel-heading compact-heading">
+            <div>
+                <h3>2. Review &amp; Save Expense</h3>
+                <p>Verify the auto-filled details before saving to PostgreSQL</p>
+            </div>
+        </div>
+
+        <form action="{{ url_for('add_expense') }}" method="POST" class="profile-form">
+            <div class="form-group">
+                <label for="scanDesc">Description / Merchant</label>
+                <input type="text" id="scanDesc" name="description"
+                       value="{{ extracted.description if extracted else '' }}"
+                       placeholder="Merchant or item description" required>
+            </div>
+
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="scanAmount">Amount (₹)</label>
+                    <input type="number" id="scanAmount" name="amount" step="0.01" min="0.01"
+                           value="{{ extracted.amount if extracted else '' }}"
+                           placeholder="0.00" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="scanCategory">Category</label>
+                    {% set sel_cat = extracted.category if extracted else 'Food' %}
+                    <select id="scanCategory" name="category" required>
+                        {% for cat in ['Food', 'Transport', 'Shopping', 'Bills', 'Entertainment', 'Health', 'Education', 'Other'] %}
+                        <option value="{{ cat }}" {% if sel_cat == cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="scanDate">Date</label>
+                <input type="date" id="scanDate" name="date"
+                       value="{{ extracted.date if extracted else '' }}"
+                       class="js-default-today" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary">+ Save Scanned Expense</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

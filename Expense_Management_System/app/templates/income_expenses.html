@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}SpendWise | Income & Expenses{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <h1>Income &amp; Expenses</h1>
+        <p>Add new income or expense entries and manage your full transaction history.</p>
+    </div>
+</section>
+
+<!-- ADD INCOME OR EXPENSE PANEL -->
+<section class="dashboard-panel quick-add-panel">
+    <div class="panel-heading compact-heading">
+        <div>
+            <h3>Add Transaction</h3>
+            <p>Choose whether you are recording Income or an Expense</p>
+        </div>
+    </div>
+
+    <form action="{{ url_for('add_transaction') }}" method="POST" class="quick-add-form" id="transactionForm">
+        <div class="quick-field">
+            <label for="txType">Type</label>
+            <select id="txType" name="type" required>
+                <option value="expense">Expense</option>
+                <option value="income">Income</option>
+            </select>
+        </div>
+
+        <div class="quick-field quick-field-grow">
+            <label for="txDesc">Description</label>
+            <input type="text" id="txDesc" name="description" placeholder="e.g., Monthly salary or Electricity bill" required>
+        </div>
+
+        <div class="quick-field">
+            <label for="txCategory">Category</label>
+            <select id="txCategory" name="category" required>
+                <option value="Food">Food</option>
+                <option value="Transport">Transport</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Bills">Bills &amp; Utilities</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Health">Health</option>
+                <option value="Education">Education</option>
+                <option value="Other">Other</option>
+            </select>
+        </div>
+
+        <div class="quick-field">
+            <label for="txAmount">Amount (₹)</label>
+            <input type="number" id="txAmount" name="amount" step="0.01" min="0.01" placeholder="0.00" required>
+        </div>
+
+        <div class="quick-field">
+            <label for="txDate">Date</label>
+            <input type="date" id="txDate" name="date" class="js-default-today" required>
+        </div>
+
+        <div class="quick-field quick-submit">
+            <button type="submit" class="btn btn-primary">+ Save Entry</button>
+        </div>
+    </form>
+</section>
+
+<!-- COMBINED INCOME & EXPENSE LIST -->
+<section class="dashboard-panel transactions-panel">
+    <div class="panel-heading">
+        <div>
+            <h3>All Income &amp; Expenses</h3>
+            <p>Complete history of your earnings and spending</p>
+        </div>
+
+        <div class="table-controls">
+            <select id="txTypeFilter" class="filter-select" aria-label="Filter by type">
+                <option value="ALL">All Types</option>
+                <option value="income">Income Only</option>
+                <option value="expense">Expenses Only</option>
+            </select>
+            <span class="panel-tag" id="txCountTag">{{ transactions|length }} total</span>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="transactions-table" id="transactionsTable">
+            <thead>
+                <tr>
+                    <th>Type</th>
+                    <th>Description</th>
+                    <th>Category</th>
+                    <th>Amount</th>
+                    <th>Date</th>
+                    <th class="text-right">Action</th>
+                </tr>
+            </thead>
+            <tbody id="expensesTableBody">
+                {% for tx in transactions %}
+                <tr class="expense-row"
+                    data-type="{{ tx.type|lower }}"
+                    data-description="{{ (tx.description or '')|lower }}"
+                    data-category="{{ tx.category|lower }}">
+                    <td>
+                        {% if tx.type == 'income' %}
+                            <span class="type-badge type-income">Income</span>
+                        {% else %}
+                            <span class="type-badge type-expense">Expense</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ tx.description or "No description" }}</td>
+                    <td><span class="category-badge">{{ tx.category }}</span></td>
+                    <td class="{% if tx.type == 'income' %}income-amount{% else %}expense-amount{% endif %}">
+                        {% if tx.type == 'income' %}+{% else %}-{% endif %} ₹{{ "%.2f"|format(tx.amount) }}
+                    </td>
+                    <td>{{ tx.date.strftime("%d %b %Y") }}</td>
+                    <td class="text-right">
+                        <form action="{{ url_for('delete_transaction', tx_type=tx.type, tx_id=tx.id) }}"
+                              method="POST"
+                              class="inline-delete-form"
+                              onsubmit="return confirm('Delete this {{ tx.type }} record?');">
+                            <button type="submit" class="btn-delete">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr class="empty-row">
+                    <td colspan="6" class="empty-table">No income or expense records found yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pagination-bar" id="paginationBar">
+        <span class="pagination-info" id="paginationInfo"></span>
+        <div class="pagination-buttons" id="paginationButtons"></div>
+    </div>
+</section>
+{% endblock %}

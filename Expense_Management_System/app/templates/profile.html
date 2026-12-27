@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}SpendWise | Manage Profile{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <h1>Manage Profile</h1>
+        <p>Update your personal details, monthly budget, and account security.</p>
+    </div>
+</section>
+
+<div class="profile-grid">
+    <!-- ACCOUNT DETAILS & BUDGET -->
+    <section class="dashboard-panel">
+        <div class="panel-heading compact-heading">
+            <div>
+                <h3>Profile &amp; Budget Settings</h3>
+                <p>Keep your name, email, and monthly budget up to date</p>
+            </div>
+        </div>
+
+        <form action="{{ url_for('profile') }}" method="POST" class="profile-form">
+            <input type="hidden" name="action" value="update_profile">
+
+            <div class="avatar-upload-row">
+                <div class="user-avatar user-avatar-lg">
+                    {{ (user.username or "U")[0]|upper }}
+                </div>
+                <div>
+                    <strong>{{ user.username }}</strong>
+                    <p class="field-hint">{{ user.email }}</p>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="profileName">Full Name / Username</label>
+                <input type="text" id="profileName" name="username" value="{{ user.username or '' }}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="profileEmail">Email Address</label>
+                <input type="email" id="profileEmail" name="email" value="{{ user.email }}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="profileBudget">Monthly Budget (₹)</label>
+                <input type="number" id="profileBudget" name="monthly_budget" step="0.01" min="0"
+                       value="{{ user.monthly_budget or 0 }}" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+        </form>
+    </section>
+
+    <!-- CHANGE PASSWORD -->
+    <section class="dashboard-panel">
+        <div class="panel-heading compact-heading">
+            <div>
+                <h3>Change Password</h3>
+                <p>Use a strong password with at least 8 characters</p>
+            </div>
+        </div>
+
+        <form action="{{ url_for('profile') }}" method="POST" class="profile-form">
+            <input type="hidden" name="action" value="change_password">
+
+            <div class="form-group">
+                <label for="currentPassword">Current Password</label>
+                <input type="password" id="currentPassword" name="current_password" required>
+            </div>
+
+            <div class="form-group">
+                <label for="newPassword">New Password</label>
+                <input type="password" id="newPassword" name="new_password" minlength="8" required>
+            </div>
+
+            <div class="form-group">
+                <label for="confirmPassword">Confirm New Password</label>
+                <input type="password" id="confirmPassword" name="confirm_password" minlength="8" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Update Password</button>
+        </form>
+    </section>
+</div>
+{% endblock %}
